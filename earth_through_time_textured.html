@@ -22,13 +22,13 @@ button{font:inherit;font-size:14px;border:1px solid var(--edge);background:#fff;
 button:hover{background:#f2f4f3;} button.primary{background:var(--navy);color:#fff;border-color:var(--navy);min-width:96px;}
 .timelabels{display:flex;justify-content:space-between;font-size:12px;color:var(--gray);margin-top:4px;}
 .hint{font-size:12.5px;color:var(--gray);margin-top:10px;}
-.legend{position:absolute;bottom:18px;left:24px;font-size:11px;color:#eaf2f7;background:rgba(11,22,34,.55);border-radius:8px;padding:6px 9px;line-height:1.5;pointer-events:none;}
-.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin:0 3px -1px 0;}
+.legend{position:absolute;bottom:18px;left:24px;font-size:20px;color:#eaf2f7;background:rgba(11,22,34,.55);border-radius:8px;padding:11px 15px;line-height:1.75;pointer-events:none;}
+.sw{display:inline-block;width:20px;height:20px;border-radius:3px;margin:0 7px -4px 0;}
 .foot{margin-top:20px;font-size:12.5px;color:var(--gray);line-height:1.6;}
 .foot a{color:var(--mesozoic);text-decoration:none;}
-</style></head><body><div class="wrap">
+.xlink{color:var(--mesozoic);font-weight:600;text-decoration:none;}.xlink:hover{text-decoration:underline;}.draghint{display:inline-block;background:#eef4f1;border:1px solid #dfe3e0;border-radius:22px;padding:7px 16px;font-size:15px;color:#1e2a3a;margin:0 0 16px;}</style></head><body><div class="wrap">
 <h1>Earth Through Time — 3D textured globe</h1>
-<p class="sub">Drag to rotate. Scroll / pinch to zoom. Slide or play to move through time.</p>
+<p class="sub">Slide or play to move through time.  <a class="xlink" href="earth_through_time.html">&larr; Back to the spin-globe (to 1,000 Ma)</a></p><div class="draghint">🖱 Click and drag to rotate &middot; scroll to zoom</div>
 <span class="tag">EXPERIMENTAL — compare with earth_through_time.html</span>
 <div class="stage">
   <canvas id="gl"></canvas>
@@ -93,7 +93,7 @@ const slider=document.getElementById('slider');
 slider.addEventListener('input',()=>setAge(+slider.value));
 let playing=false,timer=null;const btn=document.getElementById('playBtn');
 btn.addEventListener('click',()=>{playing=!playing;btn.textContent=playing?'❚❚ Pause':'▶ Play';
-  if(playing){let i=AGES.indexOf(curAge);if(i<=0)i=AGES.length;timer=setInterval(()=>{i--;if(i<0)i=AGES.length-1;const a=AGES[i];slider.value=a;setAge(a);},560);}else clearInterval(timer);});
+  if(playing){let i=AGES.indexOf(curAge);if(i<=0)i=AGES.length;timer=setInterval(()=>{i--;if(i<0)i=AGES.length-1;const a=AGES[i];slider.value=a;setAge(a);},1000);}else clearInterval(timer);});
 window.addEventListener('resize',size);
 size();
 (function loop(){requestAnimationFrame(loop);renderer.render(scene,camera);})();
