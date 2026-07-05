@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arctic Sea Ice — September minimum, 1979–2025</title>
+<style>
+:root{--cream:#F8F5EF;--navy:#1e2a3a;--gray:#6b7280;--card:#fff;--edge:#e2e2da;--ice:#eaf3fb;--iceedge:#bcd6e6;--ocean:#123047;--coral:#E8705D;--teal:#1CA89C;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--navy);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+.wrap{max-width:980px;margin:0 auto;padding:22px 20px 40px;}
+h1{font-family:Georgia,serif;font-size:26px;margin:0 0 2px;}
+.sub{color:var(--gray);font-size:14px;margin:0 0 18px;}
+.stage{display:grid;grid-template-columns:360px 1fr;gap:18px;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+@media(max-width:760px){.stage{grid-template-columns:1fr;}}
+.readout{text-align:center;}
+.yr{font-family:Georgia,serif;font-size:46px;font-weight:700;line-height:1;}
+.ext{font-size:15px;color:var(--gray);margin-top:6px;}
+.big{font-size:20px;font-weight:700;color:var(--coral);}
+canvas{display:block;width:100%;height:auto;}
+.controls{margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+input[type=range]{flex:1;min-width:220px;accent-color:var(--teal);}
+button{font:inherit;font-size:14px;border:1px solid var(--edge);background:#fff;color:var(--navy);border-radius:9px;padding:8px 14px;cursor:pointer;}
+button.primary{background:var(--navy);color:#fff;border-color:var(--navy);min-width:96px;}
+.foot{margin-top:18px;font-size:12.5px;color:var(--gray);line-height:1.6;}
+.foot a{color:var(--teal);text-decoration:none;}
+.note{font-size:11.5px;color:#8a8f98;text-align:center;margin-top:6px;}
+</style></head><body><div class="wrap">
+<h1>Arctic sea ice is vanishing — in a single lifetime</h1>
+<p class="sub">Each September the Arctic Ocean's floating ice shrinks to its yearly minimum. Here is that minimum, every year since satellites began watching in 1979.</p>
+<div class="stage">
+  <div>
+    <canvas id="cap" width="360" height="360"></canvas>
+    <div class="note">White = sea-ice area, scaled to the real extent. Shape is schematic.</div>
+  </div>
+  <div>
+    <div class="readout">
+      <div class="yr" id="yr">1979</div>
+      <div class="ext"><span id="ext">7.05</span> million km² &nbsp;·&nbsp; <span class="big" id="chg">0%</span> vs 1979</div>
+    </div>
+    <canvas id="chart" width="560" height="250"></canvas>
+  </div>
+</div>
+<div class="controls">
+  <button class="primary" id="play">▶ Play</button>
+  <input type="range" id="slider" min="0" max="1" step="1" value="0">
+  <span id="range" style="font-size:13px;color:var(--gray)"></span>
+</div>
+<div class="foot"><b>Data:</b> September Arctic sea-ice extent, <a href="https://nsidc.org/data/g02135" target="_blank" rel="noopener">NSIDC Sea Ice Index v4</a> (Fetterer et al.). Extent = ocean area with at least 15% ice cover.</div>
+</div>
+<script>
+const DATA=JSON.parse('{"1979": 7.05, "1980": 7.67, "1981": 7.14, "1982": 7.3, "1983": 7.39, "1984": 6.81, "1985": 6.7, "1986": 7.41, "1987": 7.28, "1988": 7.37, "1989": 7.01, "1990": 6.14, "1991": 6.47, "1992": 7.47, "1993": 6.4, "1994": 7.14, "1995": 6.08, "1996": 7.58, "1997": 6.69, "1998": 6.54, "1999": 6.12, "2000": 6.25, "2001": 6.73, "2002": 5.83, "2003": 6.12, "2004": 5.98, "2005": 5.5, "2006": 5.86, "2007": 4.27, "2008": 4.69, "2009": 5.26, "2010": 4.87, "2011": 4.56, "2012": 3.57, "2013": 5.21, "2014": 5.22, "2015": 4.62, "2016": 4.53, "2017": 4.82, "2018": 4.79, "2019": 4.36, "2020": 4.0, "2021": 4.95, "2022": 4.9, "2023": 4.38, "2024": 4.35, "2025": 4.75}');
+const YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
+const E=YEARS.map(y=>DATA[y]);
+const E0=DATA[YEARS[0]], Emin=Math.min(...E), Emax=Math.max(...E);
+const slider=document.getElementById('slider'); slider.max=YEARS.length-1;
+document.getElementById('range').textContent=YEARS[0]+' – '+YEARS[YEARS.length-1];
+const cap=document.getElementById('cap'), cc=cap.getContext('2d');
+const chart=document.getElementById('chart'), ch=chart.getContext('2d');
+const DPR=Math.max(1,window.devicePixelRatio||1);
+[[cap,360,360],[chart,560,250]].forEach(([cv,w,h])=>{cv.width=w*DPR;cv.height=h*DPR;cv.style.height=h+'px';cv.getContext('2d').scale(DPR,DPR);});
+let idx=0;
+function drawCap(i){
+  const w=360,h=360,cx=180,cy=176,R=150;
+  cc.clearRect(0,0,w,h);
+  // ocean disk
+  cc.beginPath();cc.arc(cx,cy,R,0,7);cc.fillStyle='#123047';cc.fill();
+  // schematic land arcs around
+  cc.fillStyle='#c6a165';
+  const land=[[-0.4,0.5,0.5],[1.5,0.7,0.4],[2.7,0.55,0.55],[4.1,0.7,0.45],[5.2,0.5,0.4]];
+  for(const [a,rr,sp] of land){cc.beginPath();cc.arc(cx+Math.cos(a)*R,cy+Math.sin(a)*R,R*0.42,a-sp,a+sp);cc.arc(cx+Math.cos(a)*R,cy+Math.sin(a)*R,R*0.02,a+sp,a-sp,true);cc.fill();}
+  // ice cap: area proportional to extent; ref: 1979 -> 0.86 of ocean area
+  const frac=E[i]/E0*0.86; const r=R*Math.sqrt(frac);
+  cc.beginPath();cc.arc(cx,cy,r,0,7);cc.fillStyle='#eef5fb';cc.fill();
+  cc.lineWidth=1.5;cc.strokeStyle='#bcd6e6';cc.stroke();
+  // 1979 reference ring
+  cc.beginPath();cc.arc(cx,cy,R*Math.sqrt(0.86),0,7);cc.setLineDash([4,4]);cc.strokeStyle='rgba(255,255,255,.55)';cc.lineWidth=1;cc.stroke();cc.setLineDash([]);
+  cc.fillStyle='rgba(255,255,255,.75)';cc.font='11px sans-serif';cc.textAlign='center';cc.fillText('1979 extent',cx,cy-R*Math.sqrt(0.86)-6);
+}
+function drawChart(i){
+  const w=560,h=250,pl=44,pb=30,pt=12,pr=12;
+  ch.clearRect(0,0,w,h);
+  const x=j=>pl+(w-pl-pr)*j/(YEARS.length-1);
+  const ymin=3, ymax=7.5;
+  const y=v=>pt+(h-pt-pb)*(1-(v-ymin)/(ymax-ymin));
+  // axes
+  ch.strokeStyle='#d9ddd9';ch.lineWidth=1;
+  ch.beginPath();ch.moveTo(pl,pt);ch.lineTo(pl,h-pb);ch.lineTo(w-pr,h-pb);ch.stroke();
+  ch.fillStyle='#8a8f98';ch.font='11px sans-serif';ch.textAlign='right';
+  for(let v=3;v<=7;v++){ch.fillText(v,pl-6,y(v)+4);ch.strokeStyle='#eef0ee';ch.beginPath();ch.moveTo(pl,y(v));ch.lineTo(w-pr,y(v));ch.stroke();}
+  ch.textAlign='center';[1980,1990,2000,2010,2020].forEach(yr=>{const j=YEARS.indexOf(yr);if(j>=0)ch.fillText(yr,x(j),h-pb+16);});
+  ch.save();ch.translate(12,h/2);ch.rotate(-Math.PI/2);ch.textAlign='center';ch.fillText('million km²',0,0);ch.restore();
+  // line up to i
+  ch.beginPath();for(let j=0;j<=i;j++){const px=x(j),py=y(E[j]);j===0?ch.moveTo(px,py):ch.lineTo(px,py);}
+  ch.strokeStyle='#1CA89C';ch.lineWidth=2.4;ch.stroke();
+  // current point
+  ch.beginPath();ch.arc(x(i),y(E[i]),4.5,0,7);ch.fillStyle='#E8705D';ch.fill();
+}
+function set(i){idx=i;slider.value=i;const y=YEARS[i];
+  document.getElementById('yr').textContent=y;
+  document.getElementById('ext').textContent=E[i].toFixed(2);
+  const chg=Math.round((E[i]-E0)/E0*100);
+  document.getElementById('chg').textContent=(chg>0?'+':'')+chg+'%';
+  drawCap(i);drawChart(i);}
+slider.oninput=()=>set(+slider.value);
+let playing=false,timer=null;const btn=document.getElementById('play');
+btn.onclick=()=>{playing=!playing;btn.textContent=playing?'❚❚ Pause':'▶ Play';
+  if(playing){if(idx>=YEARS.length-1)idx=-1;timer=setInterval(()=>{idx++;if(idx>=YEARS.length){clearInterval(timer);playing=false;btn.textContent='▶ Play';idx=YEARS.length-1;return;}set(idx);},260);}else clearInterval(timer);};
+set(0);
+</script></body></html>
