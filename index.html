@@ -1,57 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Earth Through Time</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Being and Becoming</title>
 <style>
-:root{--cream:#F8F5EF;--navy:#1e2a3a;--gray:#6b7280;--card:#fff;--edge:#e2e2da;--teal:#1CA89C;--coral:#E8705D;}
+:root{--cream:#F8F5EF;--navy:#1e2a3a;--gray:#5f6b76;--card:#fff;--edge:#e2e2da;--blue:#34558B}
 *{box-sizing:border-box}
-body{margin:0;background:var(--cream);color:var(--navy);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;}
-.wrap{max-width:760px;width:100%;}
-h1{font-family:Georgia,"Times New Roman",serif;font-size:34px;margin:0 0 4px;}
-.sub{color:var(--gray);font-size:15px;margin:0 0 26px;}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
-@media(max-width:620px){.cards{grid-template-columns:1fr;}}
-a.card{display:block;text-decoration:none;color:inherit;background:var(--card);
-  border:1px solid var(--edge);border-radius:16px;padding:22px;transition:.15s;
-  box-shadow:0 1px 3px rgba(0,0,0,.05);}
-a.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.09);border-color:#cfd6d3;}
-.tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:20px;padding:3px 11px;margin-bottom:12px;}
-.t1{background:var(--teal);} .t2{background:var(--coral);}
-.card h2{font-family:Georgia,serif;font-size:20px;margin:0 0 8px;}
-.card p{font-size:13.5px;color:#444;line-height:1.5;margin:0;}
-.go{margin-top:14px;font-weight:600;font-size:14px;color:var(--teal);}
-.foot{margin-top:26px;font-size:12.5px;color:var(--gray);line-height:1.6;}
-.foot a{color:var(--teal);text-decoration:none;}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>Earth Through Time</h1>
-  <p class="sub">Two ways to watch the continents drift across a billion years. Pick one.</p>
-  <div class="cards">
-    <a class="card" href="earth_through_time.html">
-      <span class="tag t1">Deep time · to 1,000 Ma</span>
-      <h2>Spin-the-globe timeline</h2>
-      <p>A shaded globe you drag to rotate, with a slider and play button from the supercontinent Rodinia all the way to today. Goes furthest back in time.</p>
-      <div class="go">Open →</div>
-    </a>
-    <a class="card" href="earth_through_time_textured.html">
-      <span class="tag t2">3D relief · to 540 Ma</span>
-      <h2>3D textured Earth</h2>
-      <p>The high-resolution version — real mountains, shelf seas, and ocean basins wrapped onto a 3D sphere you can rotate and zoom. EarthViewer-style.</p>
-      <div class="go">Open →</div>
-    </a>
-  </div>
-  <div class="foot">
-    Continent positions from the <a href="https://www.earthbyte.org" target="_blank" rel="noopener">EarthByte</a>
-    plate model (Merdith et al. 2021); topography from the PALEOMAP PaleoDEMs
-    (<a href="https://doi.org/10.5281/zenodo.5460860" target="_blank" rel="noopener">Scotese &amp; Wright 2018</a>, CC-BY 4.0).
-    Rendered independently. Deep-time reconstructions grow less certain further back in time.
-  </div>
-</div>
-</body>
-</html>
+body{margin:0;background:var(--cream);color:var(--navy);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:32px 16px}
+.wrap{max-width:860px;margin:0 auto}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:36px;margin:0 0 6px}
+h2{font-family:Georgia,serif;font-size:22px;margin:34px 0 12px}
+.sub{color:var(--gray);margin:0 0 8px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.cards{grid-template-columns:1fr}}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:18px 20px}
+a.card:hover{border-color:#c9d1d6;box-shadow:0 4px 14px rgba(0,0,0,.07)}
+.card h3{font-family:Georgia,serif;font-size:18px;margin:0 0 6px}
+.card p{font-size:15px;color:#3d4650;margin:0}
+.go{display:inline-block;margin-top:10px;font-weight:600;font-size:14px;color:var(--blue)}
+.foot{margin-top:40px;font-size:14px;color:var(--gray)}
+.foot a,a{color:var(--blue)}
+</style></head><body><div class="wrap">
+<h1>Being and Becoming</h1>
+<p class="sub">An illustrated history of the universe, from the Big Bang to human spaceflight, told in numbered decks with interactive companions. Every claim links to its source.</p>
+<h2>1.6 Deep Time: The Great Unconformity</h2><div class="cards"><a class="card" href="1.6-geologic-column/erosion.html"><h3>How rivers carve a canyon</h3><p>Lift the land, change the rain, pick the rock, and watch a river cut down and its walls fall back. Side view plus a live cross-section.</p><span class="go">Open &rarr;</span></a></div>
+<h2>Globes and maps</h2><div class="cards"><a class="card" href="earth_through_time.html"><h3>Earth Through Time: spin-the-globe timeline</h3><p>A shaded globe you drag to rotate, with a slider from the supercontinent Rodinia to today. Goes furthest back in time.</p><span class="go">Open &rarr;</span></a><a class="card" href="earth_through_time_textured.html"><h3>Earth Through Time: 3D textured globe (experimental)</h3><p>Mountains, shelf seas and ocean basins on a 3D sphere you can rotate and zoom, back to 540 million years ago.</p><span class="go">Open &rarr;</span></a><a class="card" href="durango_drift.html"><h3>Durango Through Deep Time</h3><p>Watch the Western Interior Seaway flood in and retreat as the plate carries Durango, Colorado, north (deck 1.7).</p><span class="go">Open &rarr;</span></a><a class="card" href="modern_ice.html"><h3>Arctic Sea Ice: the real retreat, 1979-2025</h3><p>The September sea-ice extent over the Arctic Ocean, every year since 1979.</p><span class="go">Open &rarr;</span></a></div>
+<div class="foot"><p>Continent positions in the globes come from the EarthByte plate model (Merdith et al. 2021); topography from the PALEOMAP PaleoDEMs (<a href="https://doi.org/10.5281/zenodo.5460860">Scotese &amp; Wright 2018</a>, CC BY 4.0). Deep-time reconstructions grow less certain further back in time.</p>
+<p>&copy; 2026 Don Fogel. Licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>: free to share and adapt for non-commercial use, with credit. Photos, figures and data by others keep their own licenses as credited on each page. See <a href="LICENSE.md">LICENSE</a>.</p></div>
+</div></body></html>

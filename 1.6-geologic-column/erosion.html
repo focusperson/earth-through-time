@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erosion: How a Canyon Is Cut</title>
+<style>
+  :root {
+    --blue: #34558B; --ink: #222; --muted: #444; --paper: #FFFFFF; --panel: #F4F7FB;
+    --hard: #C98F55; --soft: #A9B0A3; --tan: #D9B98C; --sea: #8FB3DE; --red: #C0392B;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font-family: Helvetica, Arial, sans-serif; font-size: 17px; line-height: 1.45; }
+  header { padding: 18px 24px 6px; }
+  h1 { margin: 0; color: var(--blue); font-size: 30px; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 18px; }
+  main { display: grid; grid-template-columns: 330px 1fr; gap: 18px; padding: 12px 24px 24px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  .controls { background: var(--panel); border-radius: 10px; padding: 14px 16px; align-self: start; }
+  .controls h2 { font-size: 19px; margin: 14px 0 6px; color: var(--blue); }
+  .controls h2:first-child { margin-top: 0; }
+  label { display: block; margin: 10px 0 2px; font-weight: bold; font-size: 16px; }
+  .hint { font-size: 16px; color: var(--muted); margin: 0 0 4px; }
+  input[type=range] { width: 100%; }
+  select { width: 100%; font-size: 16px; padding: 4px; }
+  .val { float: right; font-weight: normal; color: var(--blue); }
+  button { font-size: 16px; padding: 7px 12px; margin: 4px 4px 4px 0; border-radius: 6px;
+           border: 1px solid var(--blue); background: #fff; color: var(--blue); cursor: pointer; }
+  button.primary { background: var(--blue); color: #fff; }
+  button.big { font-size: 18px; padding: 9px 18px; }
+  .presets button { display: block; width: 100%; text-align: left; }
+  .presets button.on { background: #DCE6F5; }
+  .views { display: flex; flex-direction: column; gap: 14px; }
+  .view { background: #fff; border: 1px solid #D5DCE6; border-radius: 10px; padding: 10px 12px; }
+  .view h3 { margin: 0 0 4px; font-size: 19px; }
+  .view p { margin: 0 0 6px; font-size: 16px; color: var(--muted); }
+  .explain { background: #FBF7EF; border-color: #E4D5B8; }
+  .explain h3 { color: var(--blue); }
+  .explain p { color: var(--ink); }
+  .explain .watch { font-weight: bold; }
+  canvas { width: 100%; height: auto; display: block; }
+  .readout { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 16px; margin-top: 6px; }
+  .readout b { color: var(--blue); }
+  details { background: var(--panel); border-radius: 10px; padding: 10px 14px; margin: 0 24px 24px; }
+  details summary { font-weight: bold; font-size: 18px; cursor: pointer; color: var(--blue); }
+  details p, details li { font-size: 16px; }
+  .note { font-size: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Erosion: how a canyon is cut</h1>
+  <p class="sub">Pick a scenario, read what to watch for, then press Run. Raise the land or drop the sea and watch the river's cutting edge travel upstream while the canyon walls crack and fall back.</p>
+</header>
+
+<main>
+  <section class="controls" aria-label="Controls">
+    <h2>1. Pick a scenario</h2>
+    <div class="presets">
+      <button data-preset="lift">1. Lift the land once</button>
+      <button data-preset="grand">2. Grand Canyon: a high plateau, a dry climate</button>
+      <button data-preset="niagara">3. Niagara: hard cap over soft rock</button>
+      <button data-preset="wet">4. Same lift, wet climate</button>
+      <button data-preset="mantle">5. A small lift, like the mantle's: only 150 m</button>
+      <button data-preset="seafall">6. The sea falls instead</button>
+    </div>
+
+    <h2>2. Run it</h2>
+    <button id="run" class="primary big">Run</button>
+    <button id="reset">Reset</button>
+    <label for="speed">Speed <span class="val" id="speedV"></span></label>
+    <input id="speed" type="range" min="0.25" max="8" step="0.25" value="1">
+
+    <h2>Raise the land (uplift)</h2>
+    <label for="liftAmt">Lift amount <span class="val" id="liftAmtV"></span></label>
+    <input id="liftAmt" type="range" min="100" max="2000" step="50" value="800">
+    <button id="lift">Lift the land</button>
+    <p class="hint">The land rises over about a million and a half years in the model (sped up here).</p>
+    <label for="uplift">Steady uplift <span class="val" id="upliftV"></span></label>
+    <p class="hint">Slow, continuous rising, as when the mantle pushes up from below.</p>
+    <input id="uplift" type="range" min="0" max="400" step="10" value="0">
+
+    <h2>Sea level, relative to the start</h2>
+    <p class="hint">0 is where the sea began. Below 0, the sea has dropped and the river has a new, lower floor to cut toward (base-level fall). Above 0, the sea has risen and drowns the lower river.</p>
+    <label for="sea">Sea level <span class="val" id="seaV"></span></label>
+    <input id="sea" type="range" min="-1500" max="200" step="50" value="0">
+
+    <h2>Water</h2>
+    <label for="rain">Rainfall <span class="val" id="rainV"></span></label>
+    <p class="hint">More rain means more water in the river (faster cutting) and faster-crumbling walls.</p>
+    <input id="rain" type="range" min="0.25" max="3" step="0.25" value="1">
+
+    <h2>Rock structure</h2>
+    <label for="layers">Layers</label>
+    <select id="layers">
+      <option value="uniform">Uniform rock</option>
+      <option value="layered">Alternating hard and soft layers</option>
+      <option value="niagara">Hard cap over soft rock</option>
+    </select>
+    <label for="hard">Overall hardness <span class="val" id="hardV"></span></label>
+    <input id="hard" type="range" min="-2" max="2" step="0.5" value="0">
+
+    <h2>The rubble</h2>
+    <label style="font-weight:normal"><input id="carry" type="checkbox" checked> River carries away the fallen rock</label>
+    <p class="hint">Untick to see what happens if it doesn't: the rubble (talus) piles up and shields the lower walls.</p>
+  </section>
+
+  <section class="views">
+    <div class="view explain" id="explain">
+      <h3 id="exTitle"></h3>
+      <div id="exBody"></div>
+    </div>
+    <div class="view">
+      <h3>Side view along the river</h3>
+      <p>Upstream on the left, the sea on the right. The solid red circle marks the steep step (knickpoint) where the river is cutting hardest; the faded circles show where the step has been.</p>
+      <p><b>The cross-section below is one fixed spot on the river</b>, the dashed line, chosen with the slider. It does not travel with the step. Watch that spot through three stages: untouched until the step arrives; then cut down quickly as the step passes; then widening for as long as you let it run. (The preset puts it 35 km upstream of the sea, so the step reaches it after a few million model years.)</p>
+      <canvas id="side" width="1200" height="400"></canvas>
+      <label for="xs">Where the cross-section below is cut (the dashed line) <span class="val" id="xsV"></span></label>
+      <input id="xs" type="range" min="2" max="198" step="1" value="165">
+      <div class="readout">
+        <span>Time: <b id="tV"></b></span>
+        <span>How far upstream the cutting has reached: <b id="headV"></b></span>
+      </div>
+    </div>
+    <div class="view">
+      <h3 id="xsTitle">Cross-section, looking along the river</h3>
+      <p>One fixed spot on the river (the dashed line in the side view), seen at the same moment as the side view; move it with the slider above. The river cuts down (downcutting). Hard rock stands as a cliff until a crack opens behind the face (stress-release joint, dashed line) and a slab drops (rockfall). Soft rock crumbles back to a slope of about 30 degrees. A soft layer worn back under a hard one brings the hard layer down (undercutting). The view starts at true scale and zooms out as the canyon widens.</p>
+      <canvas id="cross" width="1200" height="400"></canvas>
+      <div class="readout">
+        <span>Time: <b id="tV2"></b></span>
+        <span>Depth here: <b id="depthV"></b></span>
+        <span>Width rim to rim: <b id="widthV"></b></span>
+        <span>Slabs fallen here: <b id="slabV"></b></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<details>
+  <summary>What is real here, and what is simplified</summary>
+  <p><b>The river (side view) is a model geologists actually use, in simplified form.</b> The rate at which a river cuts down rises with the amount of water and the steepness of the bed, and falls with the hardness of the rock (the "stream-power" model). Uplift raises every point; the river mouth stays pinned to sea level. Nothing in the program tells the step to move upstream: it does so because the steep reach cuts fastest. It slows as it goes, because upstream there is less water. Sources: Howard &amp; Kerby (1983), "Channel changes in badlands," <i>Geological Society of America Bulletin</i> 94:739; Whipple &amp; Tucker (1999), <i>Journal of Geophysical Research</i> 104:17661, <a href="https://doi.org/10.1029/1999JB900120">doi:10.1029/1999JB900120</a>.</p>
+  <p><b>The lift is a stand-in.</b> Land rises when plates collide and crumple it (mountain building, kilometers over millions of years), when hot rock rising in the mantle pushes a whole continent up (dynamic topography, a few hundred meters across thousands of kilometers), or when erosion lightens it so it floats up (isostasy). The model's lift is a plain rise over about 1.6 million years, whatever the cause.</p>
+  <p><b>The walls (cross-section) are schematic.</b> Soft rock crumbles back at a set pace, faster with more rain, and cannot stand steeper than a natural slope of about 20 degrees. Hard rock stands as a cliff; the program lets a crack grow behind the face and then drops a 30-meter slab, which is how real cliffs retreat (stress-release jointing and rockfall), but the timing of each slab is a rule, not physics. A hard layer whose support has been worn away beneath it collapses at once (undercutting). Rubble either goes to the river or piles up. These rules reproduce the familiar shapes (a V in uniform rock, cliffs and slopes in layered rock) but are not a physical model of rockfall.</p>
+  <p><b>Scenario 2 (Grand Canyon) is a cartoon of the real history.</b> The Colorado Plateau stands about 1.5 to 2 km above sea level. The Colorado River first reached the Gulf of California about 5 to 6 million years ago, joining up older, separate canyons and basins on the way; that connection gave it a long drop to cut toward, and most of today's canyon has been cut since (Karlstrom et al. 2014, <i>Nature Geoscience</i> 7:239, <a href="https://doi.org/10.1038/ngeo2065">doi:10.1038/ngeo2065</a>). In the model the "sea" at the right edge stands in for the Gulf, which is really about 500 km downstream of the canyon, and the 200-km river stands in for the whole lower Colorado.</p>
+  <p><b>Scenario 6 (the sea falls)</b> is one of the proposed explanations for the Great Unconformity, argued from North China: Sun et al. (2023), <i>Earth and Planetary Science Letters</i> 622:118411, <a href="https://doi.org/10.1016/j.epsl.2023.118411">doi:10.1016/j.epsl.2023.118411</a>. Niagara's 11 km of retreat since the last ice age: International Joint Commission, <a href="https://www.ijc.org/en/niagara-falls-moving">Niagara Falls is moving</a>.</p>
+  <p><b>Times and sizes are illustrative, not calibrated</b> to any real river. The side view's vertical scale is greatly exaggerated: the river is 200 km long but at most a couple of kilometers deep. The cross-section zooms as the canyon grows, so compare the scale note at its top.</p>
+</details>
+
+<script>
+(() => {
+  // ---------- parameters ----------
+  const N = 201, L = 200, dx = L / (N - 1);       // km
+  const DT = 0.005;                                 // million years per step
+  const KBASE = 0.3;                               // km per Myr per sqrt(km^2); 0.3 lets the step take ~8 Myr to cross the 200 km
+  const ROW = 10, NROWS = 260;                      // cross-section rows, meters
+  const W0 = 40, WMAX = 14000, OVH = 0, SLOPE_RUN = 16;            // half-widths, meters; 16 m per 10-m row = a 32-degree slope
+  const WALL = 150;                                 // m per Myr, soft rock, normal rain
+  const HARDF = 0.1;                                // hard rock retreats at this fraction of the soft rate
+  const SLAB = 30;                                  // meters: a hard-rock slab falls in one piece
+  const T = 120;                                    // layer thickness, m
+  const LIFT_RATE = 500;                            // m per Myr while the land is being lifted
+  const TRAIL_EVERY = 0.15, TRAIL_MAX = 40;         // knickpoint trail: one mark per 0.15 Myr
+  const FALL_MS = 800;                              // on-screen duration of a slab's fall
+  const KNICK_EVERY = 30;                           // frames between updates of the step marker (holds still in between)
+
+  const A = new Float64Array(N);
+  for (let i = 0; i < N; i++) A[i] = Math.pow(i * dx + 5, 1.7);
+  const z0 = new Float64Array(N);
+  for (let i = 0; i < N; i++) z0[i] = 60 * (1 - i / (N - 1));
+
+  const S = {
+    z: new Float64Array(N), zPrev: new Float64Array(N), Ucum: 0, t: 0, sea: 0,
+    w: [], open: [], c: [], slabs: new Uint16Array(N), talus: new Float64Array(N),
+    running: false, range: [-200, 1000], liftLeft: 0, knick: -1, knickX: -1, trail: [], trailT: -1, blocks: [], acc: 0,
+    halfView: 600
+  };
+  for (let i = 0; i < N; i++) {
+    S.w.push(new Float64Array(NROWS)); S.open.push(new Uint8Array(NROWS)); S.c.push(new Float32Array(NROWS));
+  }
+
+  const $ = id => document.getElementById(id);
+  const ctl = {
+    speed: $('speed'), liftAmt: $('liftAmt'), uplift: $('uplift'), sea: $('sea'),
+    rain: $('rain'), layers: $('layers'), hard: $('hard'), carry: $('carry'), xs: $('xs')
+  };
+
+  function isHard(r) {
+    const mode = ctl.layers.value;
+    if (mode === 'uniform') return false;
+    if (mode === 'niagara') return r > -110;
+    return ((Math.floor(r / T) % 2) + 2) % 2 === 0;
+  }
+  function layerMult(r) {
+    const mode = ctl.layers.value;
+    if (mode === 'uniform') return 1;
+    if (mode === 'niagara') return r > -110 ? 0.12 : 1.4;
+    return isHard(r) ? 0.3 : 1.2;
+  }
+  const hardMult = () => Math.pow(2, -parseFloat(ctl.hard.value));
+
+  function reset() {
+    for (let i = 0; i < N; i++) {
+      S.z[i] = z0[i]; S.talus[i] = 0; S.slabs[i] = 0; S.w[i].fill(0); S.open[i].fill(0); S.c[i].fill(0);
+    }
+    S.Ucum = 0; S.t = 0; S.sea = parseFloat(ctl.sea.value);
+    S.z[N - 1] = S.sea;
+    S.liftLeft = 0; S.knick = -1; S.knickX = -1; S.knickShown = null; S.trail = []; S.trailT = -1; S.blocks = []; S.acc = 0; S.halfView = 600;
+    S.zPrev.set(S.z);
+    computeRange();
+  }
+
+  // The lift is applied gradually inside step(), so the land can be seen rising.
+  function lift(amount) { S.liftLeft += amount; computeRange(); }
+
+  function computeRange() {
+    let lo = Math.min(S.sea, 0), hi = 0;
+    const top = S.Ucum + S.liftLeft;
+    for (let i = 0; i < N; i++) { hi = Math.max(hi, z0[i] + top); lo = Math.min(lo, S.z[i]); }
+    const U = parseFloat(ctl.uplift.value);
+    hi = Math.max(hi + U * 6, 300);
+    S.range = [lo - 150, hi + 150];
+  }
+
+  function spawnBlock(i, j, x, wd) {
+    S.blocks.push({ i, j, x, wd, born: performance.now() });
+    S.slabs[i]++;
+    if (S.blocks.length > 600) S.blocks.splice(0, S.blocks.length - 600);
+  }
+
+  function step() {
+    const U = parseFloat(ctl.uplift.value);
+    const rain = parseFloat(ctl.rain.value);
+    const hm = hardMult();
+    S.sea = parseFloat(ctl.sea.value);
+    S.zPrev.set(S.z);
+    // gradual lift, if one is in progress
+    let dl = 0;
+    if (S.liftLeft > 0) { dl = Math.min(S.liftLeft, LIFT_RATE * DT); S.liftLeft -= dl; }
+    const Ut = U + dl / DT;
+    S.Ucum += Ut * DT;
+    S.z[N - 1] = S.sea;
+    for (let i = N - 2; i >= 0; i--) {
+      const r = S.z[i] - S.Ucum;
+      const K = KBASE * hm * layerMult(r);
+      const F = DT * K * Math.sqrt(rain * A[i]) / dx;
+      const zn = (S.z[i] + DT * Ut + F * S.z[i + 1]) / (1 + F);
+      S.z[i] = Math.min(zn, S.z[i] + DT * Ut);
+    }
+    // knickpoint: the node lowering fastest (relative to the rising land)
+    let best = -1, bestDrop = 0.5;
+    for (let i = 0; i < N - 2; i++) {
+      const drop = S.zPrev[i] - S.z[i] + Ut * DT;
+      if (drop > bestDrop) { bestDrop = drop; best = i; }
+    }
+    if (best >= 0) {
+      S.knick = best;
+      // smoothed marker position: glides toward the fastest-cutting node instead of hopping between neighbors
+      if (S.knickX < 0 || Math.abs(best - S.knickX) > 20) S.knickX = best;
+      else S.knickX += 0.04 * (best - S.knickX);
+      if (S.t - S.trailT >= TRAIL_EVERY) {
+        S.trail.push({ i: S.knickX, z: zAt(S.knickX), t: S.t });
+        if (S.trail.length > TRAIL_MAX) S.trail.shift();
+        S.trailT = S.t;
+      }
+    }
+    // walls, at every point along the river
+    const carry = ctl.carry.checked;
+    const wallRate = WALL * rain * hm;
+    for (let i = 0; i < N - 1; i++) {
+      const D = (z0[i] + S.Ucum) - S.z[i];
+      const w = S.w[i], open = S.open[i], c = S.c[i];
+      let deepest = -1;
+      for (let j = 0; j < NROWS; j++) {
+        if ((j + 0.5) * ROW < D) { if (!open[j]) { open[j] = 1; w[j] = W0; c[j] = Math.random() * 0.7; } deepest = j; }
+        else break;
+      }
+      if (deepest < 0) continue;
+      // rows buried by rubble do not retreat
+      let buriedFrom = deepest + 1;
+      if (!carry && S.talus[i] > 0) {
+        let acc = 0;
+        for (let j = deepest; j >= 0; j--) {
+          acc += 2 * w[j] * ROW;
+          if (acc > S.talus[i]) { buriedFrom = j + 1; break; }
+          buriedFrom = j;
+        }
+      }
+      let added = 0;
+      for (let j = 0; j < buriedFrom; j++) {
+        const r = z0[i] - (j + 0.5) * ROW;
+        if (isHard(r)) {
+          // a crack grows behind the face; when it is through, a slab drops
+          c[j] += (wallRate * HARDF / SLAB) * DT;
+          if (c[j] >= 1 && w[j] < WMAX) {
+            const nw = Math.min(WMAX, w[j] + SLAB);
+            spawnBlock(i, j, w[j], nw - w[j]);
+            added += 2 * (nw - w[j]) * ROW; w[j] = nw; c[j] = 0;
+          }
+        } else {
+          const nw = Math.min(WMAX, w[j] + wallRate * DT);
+          added += 2 * (nw - w[j]) * ROW; w[j] = nw;
+        }
+      }
+      // Hard rock can stand as a near-vertical cliff but cannot overhang: an undercut layer collapses.
+      // Soft rock cannot stand steeper than a natural slope, so it slumps back to that angle.
+      for (let j = deepest - 1; j >= 0; j--) {
+        const r = z0[i] - (j + 0.5) * ROW;
+        if (isHard(r)) {
+          const minW = w[j + 1] - OVH;
+          if (w[j] < minW) {
+            const nw = Math.min(WMAX, minW);
+            if (nw - w[j] >= 2) spawnBlock(i, j, w[j], nw - w[j]);
+            added += 2 * (nw - w[j]) * ROW; w[j] = nw; c[j] = 0;
+          }
+        } else {
+          const minW = w[j + 1] + SLOPE_RUN;
+          if (w[j] < minW) { const nw = Math.min(WMAX, minW); added += 2 * (nw - w[j]) * ROW; w[j] = nw; }
+        }
+      }
+      if (!carry) S.talus[i] += added; else S.talus[i] = 0;
+    }
+    S.t += DT;
+  }
+
+  // river height at a fractional node position
+  function zAt(x) { const a = Math.floor(x), b = Math.min(N - 1, a + 1), f = x - a; return S.z[a] * (1 - f) + S.z[b] * f; }
+
+  // ---------- drawing ----------
+  const side = $('side'), sc = side.getContext('2d');
+  const cross = $('cross'), cc = cross.getContext('2d');
+  const SX0 = 70, SX1 = 1000, SXE = 1170, SY0 = 30, SY1 = 368;
+  const xpix = i => SX0 + (i / (N - 1)) * (SX1 - SX0);
+  const ypix = zz => SY1 - (zz - S.range[0]) / (S.range[1] - S.range[0]) * (SY1 - SY0);
+
+  function drawSide() {
+    sc.clearRect(0, 0, side.width, side.height);
+    sc.fillStyle = '#fff'; sc.fillRect(0, 0, side.width, side.height);
+    const surf = i => z0[i] + S.Ucum;
+    // rock removed (canyon) area
+    sc.beginPath();
+    sc.moveTo(xpix(0), ypix(surf(0)));
+    for (let i = 1; i < N; i++) sc.lineTo(xpix(i), ypix(Math.max(surf(i), S.z[i])));
+    for (let i = N - 1; i >= 0; i--) sc.lineTo(xpix(i), ypix(S.z[i]));
+    sc.closePath(); sc.fillStyle = '#F5EEE3'; sc.fill();
+    // rock body with layers
+    sc.save();
+    sc.beginPath();
+    sc.moveTo(xpix(0), SY1);
+    for (let i = 0; i < N; i++) sc.lineTo(xpix(i), ypix(S.z[i]));
+    sc.lineTo(xpix(N - 1), SY1); sc.closePath(); sc.clip();
+    const mode = ctl.layers.value;
+    if (mode === 'uniform') { sc.fillStyle = '#D9B98C'; sc.fillRect(0, 0, side.width, side.height); }
+    else {
+      sc.fillStyle = '#A9B0A3'; sc.fillRect(0, 0, side.width, side.height);
+      sc.fillStyle = '#C98F55';
+      if (mode === 'niagara') {
+        const yTop = ypix(5000), yB = ypix(-110 + S.Ucum);
+        sc.fillRect(0, yTop, side.width, yB - yTop);
+      } else {
+        const rLo = S.range[0] - S.Ucum - T, rHi = S.range[1] - S.Ucum + T;
+        for (let k = Math.floor(rLo / T); k <= Math.ceil(rHi / T); k++) {
+          if (((k % 2) + 2) % 2 !== 0) continue;
+          const yTop = ypix(k * T + T + S.Ucum), yB = ypix(k * T + S.Ucum);
+          sc.fillRect(0, yTop, side.width, yB - yTop);
+        }
+      }
+    }
+    sc.restore();
+    // original surface (dashed)
+    sc.setLineDash([10, 8]); sc.strokeStyle = '#8A6D45'; sc.lineWidth = 2;
+    sc.beginPath(); for (let i = 0; i < N; i++) { const p = [xpix(i), ypix(surf(i))]; i ? sc.lineTo(...p) : sc.moveTo(...p); } sc.stroke();
+    sc.setLineDash([]);
+    // sea
+    const ys = ypix(S.sea);
+    sc.fillStyle = '#8FB3DE'; sc.fillRect(SX1, ys, SXE - SX1, SY1 - ys);
+    // river line
+    sc.strokeStyle = '#34558B'; sc.lineWidth = 5;
+    sc.beginPath(); for (let i = 0; i < N; i++) { const p = [xpix(i), ypix(S.z[i])]; i ? sc.lineTo(...p) : sc.moveTo(...p); } sc.stroke();
+    // cross-section marker
+    const xi = parseInt(ctl.xs.value, 10);
+    sc.strokeStyle = '#34558B'; sc.lineWidth = 2; sc.setLineDash([6, 5]);
+    sc.beginPath(); sc.moveTo(xpix(xi), SY0 - 10); sc.lineTo(xpix(xi), SY1); sc.stroke(); sc.setLineDash([]);
+    // knickpoint trail (faded) and current marker (solid)
+    for (const m of S.trail) {
+      const age = Math.min(1, (S.t - m.t) / (TRAIL_EVERY * TRAIL_MAX));
+      sc.strokeStyle = 'rgba(192,57,43,' + (0.55 * (1 - age) + 0.12).toFixed(2) + ')'; sc.lineWidth = 2;
+      sc.beginPath(); sc.arc(xpix(m.i), ypix(m.z), 9, 0, 2 * Math.PI); sc.stroke();
+    }
+    if (S.knickX >= 0) {
+      // the marker is refreshed only every KNICK_EVERY frames, so it sits still long enough to read
+      S.frameNo = (S.frameNo || 0) + 1;
+      if (!S.knickShown || S.frameNo % KNICK_EVERY === 0 || Math.abs(S.knickShown.x - S.knickX) > 20) S.knickShown = { x: S.knickX, z: zAt(S.knickX) };
+      const kx = xpix(S.knickShown.x), ky = ypix(S.knickShown.z);
+      sc.strokeStyle = '#C0392B'; sc.lineWidth = 3.5;
+      sc.beginPath(); sc.arc(kx, ky, 14, 0, 2 * Math.PI); sc.stroke();
+      sc.fillStyle = '#C0392B'; sc.font = 'bold 17px Helvetica, Arial, sans-serif';
+      const lx = Math.min(kx + 18, SX1 - 330);
+      sc.fillText('step (knickpoint): fast water, strong cutting', lx, ky - 18);
+    }
+    // uplift arrow while the land is rising
+    if (S.liftLeft > 0.5 || parseFloat(ctl.uplift.value) > 0) {
+      const ax = xpix(40), ay = ypix(surf(40));
+      sc.strokeStyle = '#5A4426'; sc.fillStyle = '#5A4426'; sc.lineWidth = 4;
+      sc.beginPath(); sc.moveTo(ax, ay + 70); sc.lineTo(ax, ay + 18); sc.stroke();
+      sc.beginPath(); sc.moveTo(ax - 9, ay + 28); sc.lineTo(ax, ay + 12); sc.lineTo(ax + 9, ay + 28); sc.closePath(); sc.fill();
+      sc.font = 'bold 17px Helvetica, Arial, sans-serif';
+      sc.fillText(S.liftLeft > 0.5 ? 'land rising (uplift): ' + Math.round(S.liftLeft) + ' m to go' : 'land rising steadily (uplift)', ax + 14, ay + 50);
+    }
+    // labels
+    sc.fillStyle = '#1F3A66'; sc.font = '18px Helvetica, Arial, sans-serif';
+    sc.fillText('Sea level', SX1 + 12, ys - 8);
+    sc.fillStyle = '#5A4426'; sc.fillText('original surface (dashed)', SX0 + 6, ypix(surf(0)) - 10);
+    sc.fillStyle = '#222'; sc.font = 'bold 17px Helvetica, Arial, sans-serif'; sc.fillText('cross-section below is cut here', Math.min(xpix(xi) + 6, SX1 - 250), SY0 + 4); sc.font = '18px Helvetica, Arial, sans-serif';
+    const exag = Math.round((L * 1000 / (SX1 - SX0)) / ((S.range[1] - S.range[0]) / (SY1 - SY0)));
+    sc.fillStyle = '#444'; sc.fillText('Vertical scale exaggerated about ' + exag + '×', SX0, SY1 + 24);
+    $('tV').textContent = S.t.toFixed(2) + ' million years';
+    // how far upstream the canyon reaches (incision deeper than 20 m)
+    let head = N - 1;
+    for (let i = 0; i < N - 1; i++) { if ((z0[i] + S.Ucum) - S.z[i] > 20) { head = i; break; } }
+    $('headV').textContent = head >= N - 1 ? 'not started' : head === 0 ? 'the whole 200 km, to the far end' : Math.round((N - 1 - head) * dx) + ' km of the 200 km';
+  }
+
+  function drawCross() {
+    const i = parseInt(ctl.xs.value, 10);
+    cc.clearRect(0, 0, cross.width, cross.height);
+    cc.fillStyle = '#fff'; cc.fillRect(0, 0, cross.width, cross.height);
+    const surfTop = z0[i] + S.Ucum;
+    const CX = 600, Y0 = 40, Y1 = 380;
+    const w = S.w[i], open = S.open[i], c = S.c[i];
+    const D = surfTop - S.z[i];
+    // zoom: true scale while the canyon is small (so cracks and slabs are visible); once it is wide,
+    // exaggerate the vertical by up to 3x so the depth stays legible, and say so in the label.
+    const depthShown = Math.max(300, D + 150);
+    const scaleH = Math.max((2 * Math.max(600, 1.5 * w[0] + 250, 1.5 * w[1] + 250)) / 1120, depthShown / (Y1 - Y0));
+    S.halfView += (scaleH * 560 - S.halfView) * 0.08;
+    const HALF = S.halfView;
+    const sH = HALF / 560;                                          // m per px, horizontal
+    let exag = Math.min(3, Math.max(1, 0.45 * (Y1 - Y0) * sH / depthShown));
+    exag = Math.max(exag, (Y1 - Y0) * sH / (NROWS * ROW));          // never show below the modeled rows
+    const sV = sH / exag;                                            // m per px, vertical
+    const depthMax = sV * (Y1 - Y0);
+    const ypx = d => Y0 + d / sV;
+    const xpx = m => CX + m / HALF * 560;
+    const nRows = Math.min(NROWS, Math.ceil(depthMax / ROW));
+    // rock rows
+    for (let j = 0; j < nRows; j++) {
+      const r = z0[i] - (j + 0.5) * ROW;
+      cc.fillStyle = ctl.layers.value === 'uniform' ? '#D9B98C' : (isHard(r) ? '#C98F55' : '#A9B0A3');
+      const yA = ypx(j * ROW), yB = ypx((j + 1) * ROW);
+      cc.fillRect(0, yA, cross.width, yB - yA + 0.6);
+    }
+    // open canyon, drawn as one smooth outline through the row widths (lightly smoothed for drawing only)
+    let deepest = -1;
+    for (let j = 0; j < nRows; j++) { if (!open[j]) break; deepest = j; }
+    if (deepest >= 0) {
+      const ws = [];
+      for (let j = 0; j <= deepest; j++) {
+        const a = w[Math.max(0, j - 1)], b = w[j], d = w[Math.min(deepest, j + 1)];
+        ws.push((a + 2 * b + d) / 4);
+      }
+      const yFloor = ypx(Math.min(D, nRows * ROW));
+      cc.fillStyle = '#FFFFFF'; cc.beginPath();
+      cc.moveTo(xpx(-ws[0]), Y0);
+      for (let j = 0; j <= deepest; j++) cc.lineTo(xpx(-ws[j]), ypx((j + 0.5) * ROW));
+      cc.lineTo(xpx(-W0), yFloor); cc.lineTo(xpx(W0), yFloor);
+      for (let j = deepest; j >= 0; j--) cc.lineTo(xpx(ws[j]), ypx((j + 0.5) * ROW));
+      cc.lineTo(xpx(ws[0]), Y0); cc.closePath(); cc.fill();
+    }
+    // cracks growing behind hard faces (stress-release joints)
+    for (let j = 0; j <= deepest; j++) {
+      const r = z0[i] - (j + 0.5) * ROW;
+      if (!isHard(r) || c[j] < 0.25) continue;
+      const yA = ypx(j * ROW), yB = ypx((j + 1) * ROW);
+      const grown = Math.min(1, (c[j] - 0.25) / 0.75);
+      cc.strokeStyle = 'rgba(60,35,10,' + (0.35 + 0.65 * grown).toFixed(2) + ')';
+      cc.lineWidth = 1 + 2 * grown; cc.setLineDash(grown > 0.85 ? [] : [5, 4]);
+      for (const sgn of [-1, 1]) {
+        const x = xpx(sgn * (w[j] + SLAB));
+        cc.beginPath(); cc.moveTo(x, yA); cc.lineTo(x, yA + (yB - yA) * (0.3 + 0.7 * grown)); cc.stroke();
+      }
+      cc.setLineDash([]);
+    }
+    // rubble
+    if (!ctl.carry.checked && S.talus[i] > 0 && deepest >= 0) {
+      let acc = 0; cc.fillStyle = '#7A5C3A';
+      for (let j = deepest; j >= 0; j--) {
+        const a = 2 * w[j] * ROW;
+        const frac = Math.min(1, (S.talus[i] - acc) / a);
+        if (frac <= 0) break;
+        const yA = ypx(j * ROW), yB = ypx((j + 1) * ROW);
+        const ww = w[j];
+        cc.fillRect(xpx(-ww), yA + (yB - yA) * (1 - frac), xpx(ww) - xpx(-ww), (yB - yA) * frac + 0.6);
+        acc += a;
+      }
+    }
+    // river
+    if (deepest >= 0) {
+      cc.fillStyle = '#34558B';
+      const yR = ypx(Math.min(D, nRows * ROW));
+      cc.fillRect(xpx(-W0) - 3, yR - 7, xpx(W0) - xpx(-W0) + 6, 7);
+    }
+    // falling slabs at this cross-section
+    const now = performance.now();
+    const yFloor = ypx(Math.min(D, nRows * ROW));
+    for (const b of S.blocks) {
+      if (b.i !== i) continue;
+      const age = (now - b.born) / FALL_MS;
+      if (age > 1) continue;
+      const yA = ypx(b.j * ROW), yB = ypx((b.j + 1) * ROW);
+      const y = yA + age * age * (yFloor - yB);
+      cc.fillStyle = '#C98F55'; cc.strokeStyle = '#5A4426'; cc.lineWidth = 1.5;
+      for (const sgn of [-1, 1]) {
+        const xa = xpx(sgn * b.x), xb = xpx(sgn * (b.x + b.wd));
+        const x = Math.min(xa, xb), wd = Math.max(2, Math.abs(xb - xa));
+        cc.save(); cc.translate(x + wd / 2, y + (yB - yA) / 2); cc.rotate(sgn * age * 0.9);
+        cc.fillRect(-wd / 2, -(yB - yA) / 2, wd, yB - yA); cc.strokeRect(-wd / 2, -(yB - yA) / 2, wd, yB - yA);
+        cc.restore();
+      }
+    }
+    // plateau surface line
+    cc.strokeStyle = '#5A4426'; cc.lineWidth = 2;
+    cc.beginPath(); cc.moveTo(0, Y0); cc.lineTo(cross.width, Y0); cc.stroke();
+    cc.fillStyle = '#444'; cc.font = '18px Helvetica, Arial, sans-serif';
+    const scaleNote = exag < 1.05 ? 'True scale (no vertical exaggeration)' : 'Vertical scale exaggerated about ' + exag.toFixed(1) + '×';
+    cc.fillText(scaleNote + '  ·  view ' + (2 * HALF / 1000).toFixed(1) + ' km wide, ' + Math.round(depthMax) + ' m deep  ·  ' + Math.round((N - 1 - i) * dx) + ' km upstream of the sea', 40, 26);
+    // readouts
+    $('depthV').textContent = Math.max(0, Math.round(D)) + ' m';
+    $('widthV').textContent = deepest >= 0 ? (2 * w[0] / 1000).toFixed(2) + ' km' : '—';
+    $('slabV').textContent = S.slabs[i];
+  }
+
+  // ---------- scenarios and their explanations ----------
+  const PRESETS = {
+    lift:    { layers: 'layered', hard: 0, rain: 1,   sea: 0,    uplift: 0, liftAmt: 800,  lift: true,  xs: 165 },
+    grand:   { layers: 'layered', hard: 0, rain: 0.5, sea: 0,    uplift: 0, liftAmt: 1500, lift: true,  xs: 170 },
+    niagara: { layers: 'niagara', hard: 0, rain: 1.5, sea: 0,    uplift: 0, liftAmt: 300,  lift: true,  xs: 150 },
+    wet:     { layers: 'layered', hard: 0, rain: 2.5, sea: 0,    uplift: 0, liftAmt: 800,  lift: true,  xs: 165 },
+    mantle:  { layers: 'uniform', hard: 0, rain: 1,   sea: 0,    uplift: 0, liftAmt: 150,  lift: true,  xs: 165 },
+    seafall: { layers: 'layered', hard: 0, rain: 1,   sea: -300, uplift: 0, liftAmt: 800,  lift: false, xs: 170 }
+  };
+  const EXPLAIN = {
+    lift: {
+      title: '1. Lift the land once',
+      html: '<p>The land rises 800 m (uplift) while the sea stays where it is. At the sea end the river now drops steeply, so the water there runs much faster, and fast water carrying sand and stones cuts rock hard. A steep step forms there (knickpoint) and eats its way upstream (headward erosion). Upstream of the step the old, gentle river is untouched: it has not heard the news yet.</p>' +
+        '<p>What can lift land: plates colliding and crumpling it (mountain building, kilometers over millions of years); hot rock rising in the mantle pushing a whole continent up (dynamic topography, a few hundred meters across thousands of kilometers); or erosion lightening the land so it floats up (isostasy). The rise here is a stand-in for any of these.</p>' +
+        '<p class="watch">Watch for: the land rising (arrow at left), the step appearing at the sea end, then marching upstream while leaving a trail of faded circles.</p>'
+    },
+    grand: {
+      title: '2. Grand Canyon: a high plateau, a dry climate',
+      html: '<p>The land rises 1,500 m in alternating hard and soft layers, under half the normal rain. The real story: the Colorado Plateau stands about 1.5 to 2 km above sea level, and the Colorado River first reached the Gulf of California about 5 to 6 million years ago, joining older, separate canyons and basins on the way. That connection gave the river a long drop to cut toward, and most of today\'s canyon has been cut since.</p>' +
+        '<p>So yes, the canyon\'s river does end at the sea: the Gulf of California, about 500 km downstream of the canyon. In this model the "sea" at the right edge stands in for the Gulf, and the 200-km river stands in for the whole lower Colorado. Sizes and times are a cartoon.</p>' +
+        '<p class="watch">Watch for: in the cross-section, hard layers standing as cliffs and dropping slabs, soft layers crumbling to slopes, the stair-step profile. The dry climate makes everything slower than in scenario 1.</p>'
+    },
+    niagara: {
+      title: '3. Niagara: hard cap over soft rock',
+      html: '<p>A hard cap (at the real Niagara, a dolomite limestone) over soft shale, with a 300-m lift and a wet climate. The soft rock under the lip wears back (undercutting), the lip loses its support and breaks off in slabs, so the falls keep a vertical face and step upstream in jumps rather than wearing down to a ramp.</p>' +
+        '<p>The real falls have retreated about 11 km up their gorge since the last ice age, roughly a meter a year on average.</p>' +
+        '<p class="watch">Watch for: the step staying sharp instead of smearing out; in the cross-section, the cap layer collapsing as the soft rock beneath it is eaten away.</p>'
+    },
+    wet: {
+      title: '4. Same lift, wet climate',
+      html: '<p>Exactly the lift of scenario 1 (800 m, layered rock), but with two and a half times the rain. More water in the river means faster cutting, and wetter walls crumble faster too.</p>' +
+        '<p class="watch">Watch for: how much sooner the step reaches a given point than in scenario 1 (compare the time readout when the canyon reaches, say, 60 km from the sea).</p>'
+    },
+    mantle: {
+      title: '5. A small lift, like the mantle\'s: only 150 m',
+      html: '<p>Uniform rock, normal rain, and a rise of only 150 m. This is about what slow mantle flow can do to a continent: a few hundred meters of gentle lift spread across thousands of kilometers (dynamic topography), about a tenth of what mountain building produces.</p>' +
+        '<p>Notice how little a river can do with so small a drop. This is the Nature paper\'s reason for calling in glaciers: ice erodes about ten times faster than rivers and does not need a steep slope.</p>' +
+        '<p class="watch">Watch for: a shallow, slow-moving step and a canyon that stays a shallow notch.</p>'
+    },
+    seafall: {
+      title: '6. The sea falls instead',
+      html: '<p>Nothing lifts the land. Instead the sea drops 300 m below where it began (the sea-level slider\'s negative numbers mean "below the starting level"). For the river this is the same thing as uplift: a new, lower floor to cut toward (base-level fall), so a step forms at the mouth and marches upstream exactly as before.</p>' +
+        '<p>A worldwide fall in sea level near the end of the Ediacaran is one of the proposed explanations for the Great Unconformity, argued from North China (Sun et al. 2023).</p>' +
+        '<p class="watch">Watch for: the step forming with no rise of the land at all. Then try sliding the sea level back up to see the lower river drowned.</p>'
+    }
+  };
+
+  // ---------- controls ----------
+  function labels() {
+    $('speedV').textContent = ctl.speed.value + '×  (about ' + (parseFloat(ctl.speed.value) * DT * 60).toFixed(2).replace(/\.?0+$/, '') + ' million years per second on screen)';
+    $('liftAmtV').textContent = ctl.liftAmt.value + ' m';
+    $('upliftV').textContent = ctl.uplift.value + ' m per million years';
+    const sv = parseFloat(ctl.sea.value);
+    $('seaV').textContent = sv === 0 ? 'at the start' : (sv < 0 ? Math.abs(sv) + ' m below the start' : sv + ' m above the start');
+    $('rainV').textContent = ctl.rain.value + '× normal';
+    const h = parseFloat(ctl.hard.value);
+    $('hardV').textContent = h <= -1.5 ? 'very soft' : h <= -0.5 ? 'soft' : h < 0.5 ? 'medium' : h < 1.5 ? 'hard' : 'very hard';
+    $('xsV').textContent = Math.round((N - 1 - parseInt(ctl.xs.value, 10)) * dx) + ' km upstream of the sea';
+  }
+  function setRunning(on) { S.running = on; $('run').textContent = on ? 'Pause' : 'Run'; }
+  document.querySelectorAll('input,select').forEach(el => el.addEventListener('input', () => {
+    labels();
+    if (el === ctl.sea) { S.sea = parseFloat(ctl.sea.value); S.z[N - 1] = S.sea; computeRange(); }
+    if (el === ctl.uplift) computeRange();
+    if (el === ctl.layers) { reset(); }
+  }));
+  $('lift').onclick = () => { lift(parseFloat(ctl.liftAmt.value)); setRunning(true); };
+  $('reset').onclick = () => { reset(); setRunning(false); };
+  $('run').onclick = () => setRunning(!S.running);
+
+  function applyPreset(name) {
+    const p = PRESETS[name];
+    ctl.layers.value = p.layers; ctl.hard.value = p.hard; ctl.rain.value = p.rain; ctl.sea.value = p.sea;
+    ctl.uplift.value = p.uplift; ctl.liftAmt.value = p.liftAmt; ctl.xs.value = p.xs;
+    reset();
+    if (p.lift) lift(p.liftAmt);         // takes effect, gradually, once Run is pressed
+    labels(); setRunning(false);
+    $('exTitle').textContent = EXPLAIN[name].title;
+    $('exBody').innerHTML = EXPLAIN[name].html + '<p class="watch">Press Run when you are ready. The cross-section below is one fixed spot (the dashed line in the side view), not a view that travels with the step: nothing happens there until the step arrives, then it deepens, then it widens.</p>';
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('on', b.dataset.preset === name));
+  }
+  document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => applyPreset(b.dataset.preset));
+
+  function frame() {
+    if (S.running) { S.acc += parseFloat(ctl.speed.value); while (S.acc >= 1) { step(); S.acc -= 1; } }
+    drawSide(); drawCross();
+    const km = Math.round((N - 1 - parseInt(ctl.xs.value, 10)) * dx);
+    $('xsTitle').textContent = 'Cross-section, looking along the river: cut ' + km + ' km upstream of the sea, at ' + S.t.toFixed(2) + ' million years (same moment as the side view)';
+    $('tV2').textContent = S.t.toFixed(2) + ' million years';
+    requestAnimationFrame(frame);
+  }
+
+  window.__ero = { S, step, reset, lift, applyPreset, setRunning, N, z0 };
+  labels();
+  applyPreset('lift');
+  if (location.hash === '#autorun') setRunning(true);   // for screenshots
+  if (location.hash === '#shot') {                       // deck images: run 3.5 Myr, then emit both canvases
+    setTimeout(() => { for (let k = 0; k < 700; k++) step(); S.blocks = []; for (let k = 0; k < 40; k++) drawCross(); drawSide(); drawCross();
+      document.body.insertAdjacentHTML('beforeend', '<pre id="shotSide">' + side.toDataURL() + '</pre><pre id="shotCross">' + cross.toDataURL() + '</pre>'); }, 50);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<p style="max-width:1100px;margin:28px auto 18px;padding:0 16px;font:14px/1.5 -apple-system,Helvetica,Arial,sans-serif;color:#5A6B78">From <i>Being and Becoming</i>, deck 1.6. &copy; 2026 Don Fogel. Licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>: free to share and adapt for non-commercial use, with credit. Cited works belong to their authors.</p>
+</body>
+</html>
